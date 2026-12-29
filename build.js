@@ -16,5 +16,5 @@ writeFileSync('index.html', html);
 console.log('index.html', Math.round(html.length / 1024) + ' KB');
 
 const plugin = read('src/plugin.js', 'utf8').replace("/*PAGE*/''", () => JSON.stringify(html));
-writeFileSync('Telinha.plugin.js', plugin);
-console.log('Telinha.plugin.js', Math.round(plugin.length / 1024) + ' KB');
+writeFileSync('Eclipse.plugin.js', plugin);
+console.log('Eclipse.plugin.js', Math.round(plugin.length / 1024) + ' KB');

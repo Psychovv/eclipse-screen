@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const HOST = (() => { try { return (frameElement && frameElement.telinhaHost) || null; } catch (e) { return null; } })();
 // A cópia é necessária: o PeerJS só aceita objetos criados nesta mesma janela.
 const PEER_OPTS = {...((HOST && HOST.peer) || window.TELINHA_PEER)};
-const PREFIX = 'telinha-br-';
+const PREFIX = 'telinha-br-'; // nome antigo, mantido para conversar com as versões anteriores
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letras, sem I, O, 0 e 1
 const QUALITY = {
   smooth: {w:1920, h:1080, fps:60, rate:8e6, note:'1080p a 60 quadros. Usa até 8 Mbps de upload por amigo.'},
@@ -111,7 +111,7 @@ async function startHost(){
   q = QUALITY[document.querySelector('[name=q]:checked').value];
   let s;
   try { s = await capture(); }
-  catch (e) { console.warn('[Telinha] captura', e); return say('msg', e.name === 'NotAllowedError' ? 'O compartilhamento foi cancelado ou bloqueado.' : 'Não consegui capturar a tela. Tente escolher outra.'); }
+  catch (e) { console.warn('[Eclipse] captura', e); return say('msg', e.name === 'NotAllowedError' ? 'O compartilhamento foi cancelado ou bloqueado.' : 'Não consegui capturar a tela. Tente escolher outra.'); }
   useStream(s);
   show('host');
   openRoom();
@@ -172,15 +172,14 @@ async function tune(pc){
 function people(){
   const ul = $('people'), n = viewers.size;
   report();
-  $('count').textContent = n === 0 ? 'Ninguém chegou ainda. Mande o convite para seus amigos.' : n === 1 ? '1 pessoa assistindo' : n + ' pessoas assistindo';
+  $('count').lastElementChild.textContent = n === 0 ? 'Ninguém chegou ainda. Mande o convite para seus amigos.' : n === 1 ? '1 pessoa assistindo' : n + ' pessoas assistindo';
+  if ($('room').dataset.mode === 'host') tellRoom();
   // Mantém quem já está na lista, para a animação de chegada tocar uma vez só.
   for (const li of [...ul.children]) if (!viewers.has(li.conn)) li.remove();
   for (const [conn, v] of viewers) {
     if ([...ul.children].some(li => li.conn === conn)) continue;
-    const li = document.createElement('li'), disc = document.createElement('i'), name = document.createElement('span'), b = document.createElement('button');
+    const li = document.createElement('li'), disc = face(v.name), name = document.createElement('span'), b = document.createElement('button');
     li.conn = conn;
-    disc.textContent = [...v.name][0].toUpperCase();
-    disc.setAttribute('aria-hidden', 'true');
     name.textContent = name.title = v.name;
     b.textContent = '×';
     b.title = 'Remover';
@@ -260,6 +259,36 @@ function listen(s){ // a coroa cresce com o volume do que está sendo enviado
     me.raf = requestAnimationFrame(tick);
   })();
 }
+function face(name){
+  const disc = document.createElement('i');
+  disc.textContent = ([...name][0] || '?').toUpperCase();
+  disc.setAttribute('aria-hidden', 'true');
+  return disc;
+}
+function tellRoom(){ // conta para cada pessoa quem mais está na sala
+  const names = [...viewers.values()].map(v => v.name), host = $('name').value.trim().slice(0, 24);
+  let you = 0;
+  for (const conn of viewers.keys()) { try { conn.send({t:'people', host, names, you:you++}); } catch (e) {} }
+}
+function crowd(d){ // lista recebida por quem assiste
+  const names = (Array.isArray(d.names) ? d.names : []).slice(0, 100).map(n => String(n).slice(0, 24));
+  const row = (name, note) => {
+    const li = document.createElement('li'), text = document.createElement('span'), small = document.createElement('small');
+    text.textContent = name;
+    small.textContent = note;
+    li.append(face(name), text, small);
+    return li;
+  };
+  $('crowd').lastElementChild.replaceChildren(
+    row(String(d.host || 'Dono da sala').slice(0, 24), 'mostrando a tela'),
+    ...names.map((n, i) => row(n, i === d.you ? 'você' : '')));
+  $('who').lastElementChild.textContent = names.length + 1;
+  $('who').hidden = false;
+}
+function openCrowd(on){
+  $('crowd').hidden = !on;
+  $('who').setAttribute('aria-expanded', on);
+}
 function kick(conn){
   const v = viewers.get(conn);
   if (!v) return;
@@ -296,7 +325,7 @@ function stopHost(text){
 async function copyInvite(){
   if (HOST) return HOST.invite(code);
   const web = location.protocol.startsWith('http');
-  const text = web ? 'Vem ver minha tela: ' + location.href.split('#')[0] + '#' + code : 'Entra na minha sala do Telinha. Código: ' + pretty(code);
+  const text = web ? 'Vem ver minha tela: ' + location.href.split('#')[0] + '#' + code : 'Entra na minha sala do Eclipse. Código: ' + pretty(code);
   try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copiado'; }
   catch (e) { getSelection().selectAllChildren($('roomCode')); $('copy').textContent = 'Use Ctrl+C'; }
   setTimeout(() => { $('copy').textContent = 'Copiar convite'; }, 1800);
@@ -320,6 +349,7 @@ function join(ev){
     const conn = hostConn = p.connect(PREFIX + c, {metadata:{name}, reliable:true});
     conn.on('data', d => {
       if (!d || peer !== p) return;
+      if (d.t === 'people') crowd(d);
       if (d.t === 'end') leave('Seu amigo parou de compartilhar.');
       if (d.t === 'kick') leave('Você foi removido da sala.');
     });
@@ -346,7 +376,7 @@ function join(ev){
   p.on('disconnected', () => setTimeout(() => { if (peer === p && !p.destroyed && p.disconnected) p.reconnect(); }, 2000));
   p.on('error', e => {
     if (peer !== p) return;
-    console.warn('[Telinha] conexão', e.type, e);
+    console.warn('[Eclipse] conexão', e.type, e);
     if (!watchCall) leave(explain(e)); // depois de conectado, o vídeo não depende do servidor
   });
 }
@@ -386,6 +416,8 @@ function leave(text){
   const p = peer;
   peer = hostConn = watchCall = null;
   if (p) p.destroy();
+  openCrowd(false);
+  $('who').hidden = true;
   $('screen').srcObject = null;
   setMute(false);
   $('unmute').hidden = true;
@@ -401,6 +433,13 @@ $('stop').onclick = () => stopHost('');
 $('copy').onclick = copyInvite;
 $('join').onsubmit = join;
 $('leave').onclick = () => leave('');
+$('count').onclick = () => {
+  const open = $('people').hidden;
+  $('people').hidden = !open;
+  $('count').setAttribute('aria-expanded', open);
+};
+$('who').onclick = () => openCrowd($('crowd').hidden);
+$('screen').onclick = () => openCrowd(false);
 $('cancel').onclick = () => leave('');
 $('unmute').onclick = $('mute').onclick = () => { setMute(!$('screen').muted); $('screen').play().catch(() => {}); };
 $('vol').oninput = e => { $('screen').volume = +e.target.value; setMute(false); };
@@ -411,6 +450,7 @@ addEventListener('keydown', e => {
   if ($('watch').hidden || !$('wait').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key.toLowerCase() === 'f') fullscreen();
   if (e.key.toLowerCase() === 'm') $('mute').click();
+  if (e.key === 'Escape') openCrowd(false);
   wake();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && watchCall) stayAwake(); });
@@ -430,6 +470,7 @@ try { const el = document.querySelector('[name=q][value="' + localStorage.getIte
 note();
 addEventListener('pagehide', () => { if (peer) peer.destroy(); });
 try { $('name').value = localStorage.getItem('telinha-nome') || ''; } catch (e) {}
+if (HOST && HOST.name && !$('name').value) $('name').value = HOST.name.slice(0, 24);
 const invited = clean(HOST ? HOST.code : location.hash.slice(1));
 function joinFirst(){ // quem foi convidado, ou não pode compartilhar, entra pelo centro do eclipse
   $('offer').hidden = true;

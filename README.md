@@ -1,4 +1,4 @@
-# Telinha
+# Eclipse
 
 Mostre sua tela, com som, para os amigos. Direto do navegador, sem conta e sem instalar nada.
 
@@ -6,15 +6,15 @@ Mostre sua tela, com som, para os amigos. Direto do navegador, sem conta e sem i
 
 1. Abra o `index.html` no Chrome ou no Edge do computador e clique em **Compartilhar tela**.
 2. Escolha a tela, a janela ou a guia e **ligue a opção de áudio**.
-3. Mande o convite. Cada amigo que entra aparece na lista, e a luz do eclipse acompanha o som que está saindo.
+3. Mande o convite. O botão de pessoas mostra quem está na sala, tanto para quem mostra quanto para quem assiste. Cada amigo que entra aparece na lista, e a luz do eclipse acompanha o som que está saindo.
 
 Pelo celular dá para assistir, mas não para mostrar a tela.
 
 ## Plugin do BetterDiscord
 
-O `Telinha.plugin.js` coloca tudo isso dentro do Discord. Copie o arquivo para `%appdata%/BetterDiscord/plugins` e ative em **Configurações > Plugins**.
+O `Eclipse.plugin.js` coloca tudo isso dentro do Discord. Copie o arquivo para `%appdata%/BetterDiscord/plugins` e ative em **Configurações > Plugins**.
 
-- Abra pelo botão do eclipse ao lado do microfone ou digite `/telinha`. Para assistir, use `/telinha codigo:ABCD-EFGH` ou clique num convite no chat.
+- Abra pelo botão do eclipse ao lado do microfone ou digite `/eclipse`. Para assistir, use `/eclipse codigo:ABCD-EFGH` ou clique num convite no chat.
 - **Copiar convite** escreve a mensagem no chat, e você confere e manda. O link usa o endereço do site, que dá para trocar nas configurações do plugin.
 - Quem não tem o plugin assiste pelo site.
 - O som enviado é o do PC inteiro. Se vocês estiverem em chamada, seus amigos vão ouvir a própria voz. Para evitar isso, desmarque o som ou compartilhe uma guia pelo site.
@@ -27,7 +27,7 @@ Em **Settings > Pages**, escolha **Deploy from a branch**, a branch `main` e a p
 
 ## Mexer no código
 
-O código fica em `src/`. O `index.html` e o `Telinha.plugin.js` da raiz são gerados. O `index.html` já leva tudo dentro, então também funciona se você mandar só o arquivo.
+O código fica em `src/`. O `index.html` e o `Eclipse.plugin.js` da raiz são gerados. O `index.html` já leva tudo dentro, então também funciona se você mandar só o arquivo.
 
 ```
 npm install

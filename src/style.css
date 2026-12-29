@@ -70,10 +70,20 @@ legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50
 #roomCode{font-size:40px;white-space:nowrap;user-select:all;letter-spacing:.03em}
 #sound{max-width:44em;padding:10px 16px;border:1px solid var(--blood-hi);background:#241012;font-size:15px;text-align:center}
 #sound:empty{display:none}
-#count{color:#d6c9bb}
+#count,#who{display:flex;align-items:center;gap:9px}
+#count{min-height:44px;border-color:transparent;background:none;color:#d6c9bb;font-weight:400;white-space:normal}
+#count svg,#who svg{flex:none}
+#count[aria-expanded=false],#who[aria-expanded=true]{background:#2a2226}
+#crowd{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 72px);transform:translateX(-50%);display:flex;flex-direction:column;width:min(320px,calc(100% - 24px));max-height:calc(100% - 110px);padding:16px 18px;border:1px solid #3a3032;border-radius:2px;background:var(--stone)}
+#crowd h2{font:400 20px/1.1 Marcellus,Georgia,serif;margin-bottom:12px}
+#crowd ul{display:grid;gap:12px;padding:4px;overflow-y:auto;list-style:none}
+#crowd li{display:flex;align-items:center;gap:12px}
+#crowd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#crowd small{margin-left:auto;font-size:14px;color:var(--ash);white-space:nowrap}
 #people{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;list-style:none;min-height:44px}
 #people li{display:flex;align-items:center;gap:10px;animation:rise .6s ease-out}
-#people i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid #f0dfc8;background:var(--night);box-shadow:0 0 14px 2px rgba(190,44,34,.8);font:400 17px Marcellus,Georgia,serif}
+#people i,#crowd i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid #f0dfc8;background:var(--night);box-shadow:0 0 14px 2px rgba(190,44,34,.8);font:400 17px Marcellus,Georgia,serif}
+#crowd i{box-shadow:none}
 @keyframes rise{from{opacity:0;filter:brightness(4)}}
 #people span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #people button{min-height:32px;width:32px;padding:0;border-color:transparent;background:none;font-size:20px;line-height:1;color:var(--ash)}

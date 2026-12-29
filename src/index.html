@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Telinha: mostre sua tela para os amigos</title>
+<meta name="description" content="Mostre sua tela, com som, para os amigos. Sem conta e sem instalar nada.">
+<meta name="theme-color" content="#2a3fa6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 26l-3 5M23 26l3 5' stroke='%230d1540' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='1' y='4' width='30' height='23' rx='6' fill='%230d1540'/%3E%3Crect x='5' y='8' width='22' height='15' rx='3' fill='%23ffd22e'/%3E%3C/svg%3E">
+<style>/*FONTS*/</style>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="p0" viewBox="0 0 100 110"><path d="M8 110c0-26 18-36 42-36s42 10 42 36z" fill="#ffd22e"/><path d="M40 60h20v22H40z" fill="#c98a5e"/><circle cx="21" cy="46" r="7" fill="#c98a5e"/><circle cx="79" cy="46" r="7" fill="#c98a5e"/><path d="M22 40a28 28 0 0 1 56 0v12c0 12-12 18-28 18s-28-6-28-18z" fill="#2b1a16"/></symbol>
+  <symbol id="p1" viewBox="0 0 100 110"><path d="M8 110c0-26 18-36 42-36s42 10 42 36z" fill="#7fd6c2"/><circle cx="50" cy="13" r="12" fill="#8c3b1f"/><path d="M20 46a30 30 0 0 1 60 0v34c0 8-60 8-60 0z" fill="#8c3b1f"/></symbol>
+  <symbol id="p2" viewBox="0 0 100 110"><path d="M8 110c0-26 18-36 42-36s42 10 42 36z" fill="#f4f7ff"/><path d="M40 62h20v20H40z" fill="#6d4026"/><g fill="#17110f"><circle cx="50" cy="38" r="28"/><circle cx="26" cy="36" r="14"/><circle cx="74" cy="36" r="14"/><circle cx="34" cy="18" r="14"/><circle cx="66" cy="18" r="14"/><circle cx="50" cy="13" r="12"/><circle cx="31" cy="54" r="13"/><circle cx="69" cy="54" r="13"/></g></symbol>
+  <symbol id="p3" viewBox="0 0 100 110"><path d="M8 110c0-26 18-36 42-36s42 10 42 36z" fill="#b9a5ff"/><path d="M40 60h20v22H40z" fill="#eab592"/><circle cx="21" cy="48" r="7" fill="#eab592"/><circle cx="79" cy="48" r="7" fill="#eab592"/><path d="M24 44h52v10c0 11-11 17-26 17s-26-6-26-17z" fill="#d9a13c"/><path d="M21 44c0-20 12-32 29-32s29 12 29 32z" fill="#e8412c"/><path d="M36 44c0-9 6-14 14-14s14 5 14 14z" fill="#d9a13c"/></symbol>
+</svg>
+
+<div id="room" data-mode="home">
+  <header><span class="logo">Telinha</span></header>
+  <p id="msg" role="alert" hidden></p>
+
+  <main>
+    <div class="tv" id="tv">
+      <div class="glass">
+        <section id="offer">
+          <h1>Passa sua tela pra galera</h1>
+          <p class="lead">Jogo, vídeo ou o PC inteiro, com som e sem criar conta.</p>
+          <fieldset id="quality">
+            <legend>Qualidade</legend>
+            <label><input type="radio" name="q" value="smooth"><span>Jogo</span></label>
+            <label><input type="radio" name="q" value="normal" checked><span>Normal</span></label>
+            <label><input type="radio" name="q" value="light"><span>Internet lenta</span></label>
+          </fieldset>
+          <p class="note" id="qNote"></p>
+          <button class="go" id="start">Compartilhar tela</button>
+          <p class="note"><strong>Quer som?</strong> Ligue a opção de áudio na janela que vai abrir.</p>
+        </section>
+        <section id="cant" hidden>
+          <h1>Daqui você só assiste</h1>
+          <p class="lead">Para mostrar sua tela, abra esta página no Chrome ou no Edge do computador.</p>
+        </section>
+        <video id="preview" autoplay muted playsinline aria-label="Prévia da sua tela"></video>
+      </div>
+    </div>
+
+    <form id="join">
+      <h2 id="joinTitle">Tem um código?</h2>
+      <p id="joinText">Entre na sala do seu amigo para assistir.</p>
+      <label for="code">Código da sala</label>
+      <input id="code" maxlength="12" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      <label for="name">Seu nome</label>
+      <input id="name" maxlength="24" autocomplete="nickname" required>
+      <button id="joinBtn">Assistir</button>
+    </form>
+
+    <section id="panel" aria-label="Sua sala">
+      <h2>Código da sala</h2>
+      <p id="roomCode">Abrindo...</p>
+      <button class="go" id="copy" disabled>Copiar convite</button>
+      <p id="sound"></p>
+      <div class="pair">
+        <button id="swap">Trocar tela</button>
+        <button class="stop" id="stop">Parar</button>
+      </div>
+    </section>
+  </main>
+
+  <section class="sofa" aria-label="Quem está assistindo">
+    <p id="count" role="status"></p>
+    <ul id="people"></ul>
+  </section>
+</div>
+
+<div id="watch" hidden>
+  <video id="screen" autoplay playsinline></video>
+  <div id="wait">
+    <div class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p role="status">Entrando na sala <b id="waitCode"></b></p>
+    <button id="cancel">Cancelar</button>
+  </div>
+  <button class="go" id="unmute" hidden>Ligar o som</button>
+  <div id="bar">
+    <span id="state" role="status"></span>
+    <button id="mute" aria-pressed="false">Silenciar</button>
+    <input id="vol" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+    <button id="full">Tela cheia</button>
+    <button id="leave">Sair</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>/*PEERJS*/</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

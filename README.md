@@ -6,7 +6,7 @@ Mostre sua tela, com som, para os amigos. Direto do navegador, sem conta e sem i
 
 1. Abra o `index.html` no Chrome ou no Edge do computador e clique em **Compartilhar tela**.
 2. Escolha a tela, a janela ou a guia e **ligue a opção de áudio**.
-3. Mande o convite. Cada amigo que entra aparece no sofá.
+3. Mande o convite. Cada amigo que entra aparece na lista, e a luz do eclipse acompanha o som que está saindo.
 
 Pelo celular dá para assistir, mas não para mostrar a tela.
 

@@ -64,9 +64,10 @@ function useStream(s){
   stream = s;
   if (old) old.getTracks().forEach(t => t.stop());
   $('preview').srcObject = s;
+  listen(s);
   const loud = s.getAudioTracks().length > 0;
   $('sound').className = loud ? '' : 'off';
-  $('sound').textContent = loud ? 'O som está indo junto.' :
+  $('sound').textContent = loud ? '' :
     'Sua tela está sem som. Clique em "Trocar tela" e ligue a opção de áudio. Se ela não aparecer, escolha a tela inteira ou uma guia.';
 }
 async function startHost(){
@@ -132,39 +133,95 @@ async function tune(pc){
     try { await s.setParameters(p); } catch (e) { console.warn(e); }
   }
 }
-let seat = 0;
-function person(look){
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  svg.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', '#p' + look % 4);
-  svg.append(use);
-  return svg;
-}
 function people(){
-  const ul = $('people'), live = $('room').dataset.mode === 'host', n = viewers.size;
-  ul.classList.toggle('live', live);
-  $('count').textContent = !live ? '' : n === 0 ? 'O sofá está vazio. Mande o convite para seus amigos.' : n === 1 ? '1 pessoa assistindo' : n + ' pessoas assistindo';
-  if (!live) { // na entrada, a turma é só ilustração
-    ul.setAttribute('aria-hidden', 'true');
-    return ul.replaceChildren(...[2, 1, 0, 3].map(look => { const li = document.createElement('li'); li.append(person(look)); return li; }));
-  }
-  ul.removeAttribute('aria-hidden');
-  // Mantém quem já está sentado, para ninguém "sentar" de novo a cada mudança.
+  const ul = $('people'), n = viewers.size;
+  $('count').textContent = n === 0 ? 'Ninguém chegou ainda. Mande o convite para seus amigos.' : n === 1 ? '1 pessoa assistindo' : n + ' pessoas assistindo';
+  // Mantém quem já está na lista, para a animação de chegada tocar uma vez só.
   for (const li of [...ul.children]) if (!viewers.has(li.conn)) li.remove();
   for (const [conn, v] of viewers) {
     if ([...ul.children].some(li => li.conn === conn)) continue;
-    const li = document.createElement('li'), tag = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button');
+    const li = document.createElement('li'), disc = document.createElement('i'), name = document.createElement('span'), b = document.createElement('button');
     li.conn = conn;
-    tag.className = 'tag';
+    disc.textContent = [...v.name][0].toUpperCase();
+    disc.setAttribute('aria-hidden', 'true');
     name.textContent = name.title = v.name;
     b.textContent = '×';
     b.title = 'Remover';
     b.setAttribute('aria-label', 'Remover ' + v.name);
     b.onclick = () => kick(conn);
-    tag.append(name, b);
-    li.append(person(seat++), tag);
+    li.append(disc, name, b);
     ul.append(li);
   }
+}
+
+/* ---------- o eclipse ---------- */
+function drawCorona(){
+  const c = $('corona'), x = c.getContext('2d'), R = c.width / 4, TAU = Math.PI * 2; // o disco ocupa metade do canvas
+  let seed = 11;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  x.translate(c.width / 2, c.height / 2);
+  x.globalCompositeOperation = 'lighter';
+  const halo = x.createRadialGradient(0, 0, R * .96, 0, 0, R * 1.75);
+  halo.addColorStop(0, 'rgba(190,44,34,.62)');
+  halo.addColorStop(.25, 'rgba(140,26,24,.26)');
+  halo.addColorStop(1, 'rgba(90,10,16,0)');
+  x.fillStyle = halo;
+  x.fillRect(-c.width / 2, -c.height / 2, c.width, c.height);
+  for (let i = 0; i < 1500; i++) {
+    const a = rnd() * TAU;
+    // Plumas mais longas em algumas direções, como numa coroa solar de verdade.
+    const plume = .3 + .7 * Math.pow(Math.abs(Math.sin(a * 1.5 + .6) * Math.cos(a * 2.5 - .4)), .7);
+    const len = R * (.05 + .72 * plume * Math.pow(rnd(), 1.7)), bend = (rnd() - .5) * .16;
+    const g = x.createLinearGradient(Math.cos(a) * R, Math.sin(a) * R, Math.cos(a + bend) * (R + len), Math.sin(a + bend) * (R + len));
+    g.addColorStop(0, 'rgba(246,214,178,.2)');
+    g.addColorStop(.3, 'rgba(196,58,40,.12)');
+    g.addColorStop(1, 'rgba(120,16,20,0)');
+    x.strokeStyle = g;
+    x.lineWidth = 1 + rnd() * 4;
+    x.beginPath();
+    x.moveTo(Math.cos(a) * R * .98, Math.sin(a) * R * .98);
+    x.quadraticCurveTo(Math.cos(a) * (R + len * .5), Math.sin(a) * (R + len * .5), Math.cos(a + bend) * (R + len), Math.sin(a + bend) * (R + len));
+    x.stroke();
+  }
+  x.shadowColor = 'rgba(255,190,140,.9)';
+  x.shadowBlur = 26;
+  x.strokeStyle = '#f6e6d0';
+  x.lineWidth = 5;
+  x.beginPath(); x.arc(0, 0, R, 0, TAU); x.stroke();
+  // O último ponto de sol antes de a lua cobrir tudo.
+  const px = Math.cos(-.82) * R, py = Math.sin(-.82) * R, d = x.createRadialGradient(px, py, 0, px, py, R * .34);
+  d.addColorStop(0, 'rgba(255,248,236,1)');
+  d.addColorStop(.1, 'rgba(255,226,190,.75)');
+  d.addColorStop(.4, 'rgba(210,70,46,.22)');
+  d.addColorStop(1, 'rgba(120,16,20,0)');
+  x.shadowBlur = 0;
+  x.fillStyle = d;
+  x.beginPath(); x.arc(px, py, R * .34, 0, TAU); x.fill();
+  // A lua.
+  x.globalCompositeOperation = 'source-over';
+  x.fillStyle = '#0a090b';
+  x.beginPath(); x.arc(0, 0, R - 1.5, 0, TAU); x.fill();
+}
+let ears = null;
+function hush(){
+  if (ears) { cancelAnimationFrame(ears.raf); ears.ctx.close(); ears = null; }
+  $('stage').style.setProperty('--loud', 0);
+}
+function listen(s){ // a coroa cresce com o volume do que está sendo enviado
+  hush();
+  if (!s.getAudioTracks().length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const ctx = new AudioContext(), an = ctx.createAnalyser(), buf = new Float32Array(1024), me = ears = {ctx, raf:0};
+  an.fftSize = 1024;
+  ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(an);
+  let level = 0;
+  (function tick(){
+    if (ears !== me) return;
+    an.getFloatTimeDomainData(buf);
+    const now = Math.min(1, Math.sqrt(buf.reduce((t, v) => t + v * v, 0) / buf.length) * 3.2);
+    level += (now - level) * (now > level ? .35 : .07);
+    $('stage').style.setProperty('--loud', level.toFixed(3));
+    me.raf = requestAnimationFrame(tick);
+  })();
 }
 function kick(conn){
   const v = viewers.get(conn);
@@ -191,6 +248,7 @@ function stopHost(text){
   const s = stream;
   stream = null;
   if (s) s.getTracks().forEach(t => t.stop());
+  hush();
   $('preview').srcObject = null;
   $('roomCode').textContent = 'Abrindo...';
   $('copy').disabled = true;
@@ -331,15 +389,29 @@ function note(){
 $('quality').onchange = note;
 try { const el = document.querySelector('[name=q][value="' + localStorage.getItem('telinha-qualidade') + '"]'); if (el) el.checked = true; } catch (e) {}
 note();
-if (!canShare) { $('offer').hidden = true; $('cant').hidden = false; $('room').classList.add('viewer'); }
 addEventListener('pagehide', () => { if (peer) peer.destroy(); });
 try { $('name').value = localStorage.getItem('telinha-nome') || ''; } catch (e) {}
 const invited = clean(location.hash.slice(1));
-if (invited.length === 8) {
-  $('code').value = pretty(invited);
-  $('room').classList.add('invited');
-  $('joinTitle').textContent = 'Te chamaram pra sala';
-  $('joinText').textContent = 'Diga seu nome e entre para assistir.';
-  $('name').focus();
+function joinFirst(){ // quem foi convidado, ou não pode compartilhar, entra pelo centro do eclipse
+  $('offer').hidden = true;
+  $('stage').append($('join'));
+  $('alt').hidden = false;
 }
+if (!canShare) {
+  joinFirst();
+  $('alt').textContent = 'Para mostrar sua tela, abra esta página no Chrome ou no Edge do computador.';
+}
+if (invited.length === 8) {
+  joinFirst();
+  $('code').value = pretty(invited);
+  $('joinTitle').textContent = 'Estão te esperando';
+  if (canShare) {
+    const b = document.createElement('button');
+    b.textContent = 'Quero mostrar minha tela';
+    b.onclick = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+    $('alt').replaceChildren(b);
+  }
+  $('name').focus({preventScroll:true});
+}
+drawCorona();
 people();

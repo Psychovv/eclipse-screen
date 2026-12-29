@@ -10,6 +10,10 @@ Mostre sua tela, com som, para os amigos. Direto do navegador, sem conta e sem i
 
 Pelo celular dá para assistir, mas não para mostrar a tela.
 
+### Mostrar a tela inteira sem o som do Discord
+
+Compartilhe a tela inteira com o áudio **desligado**, clique em **Som de um app só** e escolha a janela do jogo ou do vídeo, com o áudio **ligado**. A imagem continua sendo a da tela, e o som vem só daquela janela. Funciona no Windows, com Chrome ou Edge 141 ou mais novo.
+
 ## Plugin do BetterDiscord
 
 O `Eclipse.plugin.js` coloca tudo isso dentro do Discord. Copie o arquivo para `%appdata%/BetterDiscord/plugins` e ative em **Configurações > Plugins**.
@@ -17,7 +21,7 @@ O `Eclipse.plugin.js` coloca tudo isso dentro do Discord. Copie o arquivo para `
 - Abra pelo botão do eclipse ao lado do microfone ou digite `/eclipse`. Para assistir, use `/eclipse codigo:ABCD-EFGH` ou clique num convite no chat.
 - **Copiar convite** escreve a mensagem no chat, e você confere e manda. O link usa o endereço do site, que dá para trocar nas configurações do plugin.
 - Quem não tem o plugin assiste pelo site.
-- O som enviado é o do PC inteiro. Se vocês estiverem em chamada, seus amigos vão ouvir a própria voz. Para evitar isso, desmarque o som ou compartilhe uma guia pelo site.
+- O som enviado é o do PC inteiro. Se vocês estiverem em chamada, seus amigos vão ouvir a própria voz. Para evitar isso, desmarque o som ou use o site com **Som de um app só**.
 
 O BetterDiscord modifica o Discord, o que vai contra os termos de uso dele. Use por sua conta e risco.
 

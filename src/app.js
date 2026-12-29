@@ -87,24 +87,61 @@ async function capture(){
   const s = HOST ? await pick().then(c => HOST.stream(c.id, c.sound, q)) : await navigator.mediaDevices.getDisplayMedia({
     video: {width:{max:q.w}, height:{max:q.h}, frameRate:{ideal:q.fps, max:q.fps}},
     audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2},
-    systemAudio: 'include', windowAudio: 'system', surfaceSwitching: 'include', selfBrowserSurface: 'exclude',
+    systemAudio: 'include', windowAudio: 'window', surfaceSwitching: 'include', selfBrowserSurface: 'exclude',
   });
   const v = s.getVideoTracks()[0];
   v.contentHint = 'motion';
-  v.addEventListener('ended', () => { if (s === stream) stopHost('Você parou de compartilhar.'); });
+  v.addEventListener('ended', () => { if (stream && stream.getVideoTracks()[0] === v) stopHost('Você parou de compartilhar.'); });
   return s;
+}
+let appSound = null; // captura da janela que fornece o som, quando ele vem de um app só
+function dropAppSound(){
+  if (appSound) appSound.getTracks().forEach(t => t.stop());
+  appSound = null;
+}
+function withAppSound(s){ // a imagem de um lugar, o som de outro
+  if (!appSound) return s;
+  s.getAudioTracks().filter(t => !appSound.getTracks().includes(t)).forEach(t => t.stop());
+  return new MediaStream([...s.getVideoTracks(), ...appSound.getAudioTracks()]);
+}
+async function pickAppSound(){
+  let a;
+  try {
+    a = await navigator.mediaDevices.getDisplayMedia({
+      video: {displaySurface:'window', frameRate:{max:1}},
+      audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2},
+      windowAudio: 'window', systemAudio: 'exclude', monitorTypeSurfaces: 'exclude', selfBrowserSurface: 'exclude',
+    });
+  } catch (e) { return; }
+  const track = a.getAudioTracks()[0];
+  if (!stream || !track) {
+    a.getTracks().forEach(t => t.stop());
+    if (stream) say('msg', 'Essa janela veio sem som. Escolha de novo e ligue a opção de áudio. Isso só funciona no Windows, com Chrome ou Edge atualizado.');
+    return;
+  }
+  say('msg', '');
+  dropAppSound();
+  appSound = a;
+  track.addEventListener('ended', () => {
+    if (appSound !== a || !stream) return;
+    dropAppSound();
+    useStream(new MediaStream(stream.getVideoTracks()));
+    for (const conn of viewers.keys()) callViewer(conn);
+  });
+  useStream(withAppSound(stream));
+  for (const conn of viewers.keys()) callViewer(conn);
 }
 function useStream(s){
   const old = stream;
   stream = s;
-  if (old) old.getTracks().forEach(t => t.stop());
+  if (old) old.getTracks().filter(t => !s.getTracks().includes(t)).forEach(t => t.stop());
   $('preview').srcObject = s;
   listen(s);
   const loud = s.getAudioTracks().length > 0;
-  $('sound').className = loud ? '' : 'off';
-  $('sound').textContent = loud ? '' :
+  $('sound').className = appSound ? 'app' : loud ? '' : 'off';
+  $('sound').textContent = appSound ? 'Enviando só o som do app que você escolheu. O Discord não vai junto.' : loud ? '' :
     HOST ? 'Sua tela está sem som. Clique em "Trocar tela" e marque "Enviar o som do PC". Se já estava marcado, o Discord não conseguiu capturar o som.' :
-    'Sua tela está sem som. Clique em "Trocar tela" e ligue a opção de áudio. Se ela não aparecer, escolha a tela inteira ou uma guia.';
+    'Sua tela está sem som. Em chamada, use "Som de um app só" para mandar o som do jogo sem o do Discord. Fora dela, clique em "Trocar tela" e ligue o áudio.';
 }
 async function startHost(){
   say('msg', '');
@@ -303,7 +340,7 @@ async function swap(){
   let s;
   try { s = await capture(); } catch (e) { return; }
   if (!peer) return s.getTracks().forEach(t => t.stop());
-  useStream(s);
+  useStream(withAppSound(s));
   for (const conn of viewers.keys()) callViewer(conn);
 }
 function stopHost(text){
@@ -315,6 +352,7 @@ function stopHost(text){
   stream = null;
   if (s) s.getTracks().forEach(t => t.stop());
   hush();
+  dropAppSound();
   $('preview').srcObject = null;
   $('roomCode').textContent = 'Abrindo...';
   $('copy').disabled = true;
@@ -429,6 +467,8 @@ function leave(text){
 
 $('start').onclick = async () => { $('start').disabled = true; try { await startHost(); } finally { $('start').disabled = false; } };
 $('swap').onclick = swap;
+$('appSound').onclick = pickAppSound;
+$('appSound').hidden = !!HOST; // o Discord não oferece captura de som por janela
 $('stop').onclick = () => stopHost('');
 $('copy').onclick = copyInvite;
 $('join').onsubmit = join;

@@ -111,6 +111,24 @@ legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50
 #toast{position:fixed;z-index:9;right:24px;top:22px;padding:11px 18px;border:1px solid var(--line);background:var(--stone);opacity:0;visibility:hidden;transition:opacity .25s}
 #toast.on{opacity:1;visibility:visible}
 
+/* Escolha de tela (só dentro do Discord) */
+#picker{width:min(860px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:1px solid var(--line);border-radius:2px;background:var(--stone);color:var(--bone)}
+#picker[open]{display:flex;flex-direction:column;gap:18px}
+#picker::backdrop{background:rgba(5,4,6,.8)}
+#picker h2{font:400 26px/1.1 Marcellus,Georgia,serif}
+#sources{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;overflow-y:auto;padding:4px}
+#sources button{display:block;padding:8px;min-width:0;text-align:left}
+#sources img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+#sources span{display:block;margin-top:8px;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.foot label{display:flex;gap:12px;align-items:start;font-size:14px;color:var(--ash);cursor:pointer}
+.foot b{color:var(--bone);font-weight:500;font-size:16px}
+.foot input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--blood-hi)}
+
+@media(max-height:760px) and (min-width:821px){
+  header{position:absolute;z-index:1}
+  main{gap:8px;padding-top:12px;padding-bottom:18px}
+}
 @media(max-width:820px){
   #join{flex-direction:column;align-items:stretch;width:min(320px,100%)}
   #join h2{max-width:none;margin:0 0 4px;text-align:center}
@@ -196,6 +214,14 @@ legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50
     <button id="leave">Sair</button>
   </div>
 </div>
+<dialog id="picker" aria-labelledby="pickNote">
+  <h2 id="pickNote"></h2>
+  <div id="sources"></div>
+  <div class="foot">
+    <label><input type="checkbox" id="pickSound" checked> <span><b>Enviar o som do PC</b><br>Vai tudo o que toca no PC. Se vocês estiverem em chamada, seus amigos vão ouvir a própria voz.</span></label>
+    <button id="pickCancel">Cancelar</button>
+  </div>
+</dialog>
 <div id="toast" role="status"></div>
 
 <script>/* PeerJS 1.5.5, licença MIT, https://peerjs.com */
@@ -212,7 +238,10 @@ legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50
 'use strict';
 const $ = id => document.getElementById(id);
 // Para usar um servidor PeerJS próprio, defina window.TELINHA_PEER = {host, port, path}.
-const PEER_OPTS = window.TELINHA_PEER || {};
+// Dentro do plugin do Discord, a página roda num iframe e o plugin fornece captura, convite e janela.
+const HOST = (() => { try { return (frameElement && frameElement.telinhaHost) || null; } catch (e) { return null; } })();
+// A cópia é necessária: o PeerJS só aceita objetos criados nesta mesma janela.
+const PEER_OPTS = {...((HOST && HOST.peer) || window.TELINHA_PEER)};
 const PREFIX = 'telinha-br-';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letras, sem I, O, 0 e 1
 const QUALITY = {
@@ -224,11 +253,15 @@ let peer = null, stream = null, code = '', q = QUALITY.normal;
 const viewers = new Map(); // conn -> {name, call}
 let hostConn = null, watchCall = null, timer = 0;
 
-const canShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const canShare = !!HOST || !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 function show(id){
   $('watch').hidden = id !== 'watch';
   $('room').hidden = id === 'watch';
   if (id !== 'watch') { $('room').dataset.mode = id; people(); scrollTo(0, 0); }
+  report();
+}
+function report(){
+  if (HOST) HOST.status($('watch').hidden ? $('room').dataset.mode : 'watch', viewers.size);
 }
 let toastTimer = 0;
 function toast(text){
@@ -259,8 +292,36 @@ function explain(e){
 }
 
 /* ---------- quem mostra ---------- */
+function pick(){ // escolha de tela própria, para quando não existe a janela do navegador
+  return new Promise((resolve, reject) => {
+    const box = $('picker'), cancelled = new DOMException('cancelado', 'NotAllowedError');
+    let done = false;
+    const finish = (fn, v) => { if (!done) { done = true; box.close(); fn(v); } };
+    $('sources').replaceChildren();
+    $('pickNote').textContent = 'Procurando telas e janelas...';
+    box.onclose = () => finish(reject, cancelled);
+    $('pickCancel').onclick = () => finish(reject, cancelled);
+    box.showModal();
+    HOST.sources().then(list => {
+      if (!list.length) throw new Error('nenhuma tela');
+      $('pickNote').textContent = 'O que você quer mostrar?';
+      $('sources').replaceChildren(...list.map(src => {
+        const b = document.createElement('button'), img = document.createElement('img'), name = document.createElement('span');
+        img.src = src.thumb;
+        img.alt = '';
+        name.textContent = src.name;
+        b.append(img, name);
+        b.onclick = () => {
+          const sound = $('pickSound').checked;
+          finish(resolve, {id:src.id, sound});
+        };
+        return b;
+      }));
+    }).catch(e => finish(reject, e));
+  });
+}
 async function capture(){
-  const s = await navigator.mediaDevices.getDisplayMedia({
+  const s = HOST ? await pick().then(c => HOST.stream(c.id, c.sound, q)) : await navigator.mediaDevices.getDisplayMedia({
     video: {width:{max:q.w}, height:{max:q.h}, frameRate:{ideal:q.fps, max:q.fps}},
     audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2},
     systemAudio: 'include', windowAudio: 'system', surfaceSwitching: 'include', selfBrowserSurface: 'exclude',
@@ -279,6 +340,7 @@ function useStream(s){
   const loud = s.getAudioTracks().length > 0;
   $('sound').className = loud ? '' : 'off';
   $('sound').textContent = loud ? '' :
+    HOST ? 'Sua tela está sem som. Clique em "Trocar tela" e marque "Enviar o som do PC". Se já estava marcado, o Discord não conseguiu capturar o som.' :
     'Sua tela está sem som. Clique em "Trocar tela" e ligue a opção de áudio. Se ela não aparecer, escolha a tela inteira ou uma guia.';
 }
 async function startHost(){
@@ -286,7 +348,7 @@ async function startHost(){
   q = QUALITY[document.querySelector('[name=q]:checked').value];
   let s;
   try { s = await capture(); }
-  catch (e) { return say('msg', e.name === 'NotAllowedError' ? 'O compartilhamento foi cancelado ou bloqueado.' : 'Não consegui capturar a tela. Tente escolher outra.'); }
+  catch (e) { console.warn('[Telinha] captura', e); return say('msg', e.name === 'NotAllowedError' ? 'O compartilhamento foi cancelado ou bloqueado.' : 'Não consegui capturar a tela. Tente escolher outra.'); }
   useStream(s);
   show('host');
   openRoom();
@@ -346,6 +408,7 @@ async function tune(pc){
 }
 function people(){
   const ul = $('people'), n = viewers.size;
+  report();
   $('count').textContent = n === 0 ? 'Ninguém chegou ainda. Mande o convite para seus amigos.' : n === 1 ? '1 pessoa assistindo' : n + ' pessoas assistindo';
   // Mantém quem já está na lista, para a animação de chegada tocar uma vez só.
   for (const li of [...ul.children]) if (!viewers.has(li.conn)) li.remove();
@@ -468,6 +531,7 @@ function stopHost(text){
   show('home');
 }
 async function copyInvite(){
+  if (HOST) return HOST.invite(code);
   const web = location.protocol.startsWith('http');
   const text = web ? 'Vem ver minha tela: ' + location.href.split('#')[0] + '#' + code : 'Entra na minha sala do Telinha. Código: ' + pretty(code);
   try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copiado'; }
@@ -519,6 +583,7 @@ function join(ev){
   p.on('disconnected', () => setTimeout(() => { if (peer === p && !p.destroyed && p.disconnected) p.reconnect(); }, 2000));
   p.on('error', e => {
     if (peer !== p) return;
+    console.warn('[Telinha] conexão', e.type, e);
     if (!watchCall) leave(explain(e)); // depois de conectado, o vídeo não depende do servidor
   });
 }
@@ -602,7 +667,7 @@ try { const el = document.querySelector('[name=q][value="' + localStorage.getIte
 note();
 addEventListener('pagehide', () => { if (peer) peer.destroy(); });
 try { $('name').value = localStorage.getItem('telinha-nome') || ''; } catch (e) {}
-const invited = clean(location.hash.slice(1));
+const invited = clean(HOST ? HOST.code : location.hash.slice(1));
 function joinFirst(){ // quem foi convidado, ou não pode compartilhar, entra pelo centro do eclipse
   $('offer').hidden = true;
   $('stage').append($('join'));
@@ -619,11 +684,12 @@ if (invited.length === 8) {
   if (canShare) {
     const b = document.createElement('button');
     b.textContent = 'Quero mostrar minha tela';
-    b.onclick = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+    b.onclick = HOST ? HOST.restart : () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
     $('alt').replaceChildren(b);
   }
   $('name').focus({preventScroll:true});
 }
+if (HOST) document.querySelector('#start + .note').hidden = true;
 drawCorona();
 people();
 

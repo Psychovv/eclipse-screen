@@ -1,4 +1,4 @@
-// Junta src/, as fontes e o PeerJS em um único index.html.
+// Junta src/, as fontes e o PeerJS em um único index.html, e gera o plugin do BetterDiscord com essa página dentro.
 import { readFileSync as read, writeFileSync } from 'node:fs';
 const font = (family, file, weight) => `@font-face{font-family:"${family}";font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${read('node_modules/' + file).toString('base64')}) format("woff2")}`;
 const fonts = [
@@ -14,3 +14,7 @@ const html = read('src/index.html', 'utf8')
   .replace('/*APP*/', () => read('src/app.js', 'utf8'));
 writeFileSync('index.html', html);
 console.log('index.html', Math.round(html.length / 1024) + ' KB');
+
+const plugin = read('src/plugin.js', 'utf8').replace("/*PAGE*/''", () => JSON.stringify(html));
+writeFileSync('Telinha.plugin.js', plugin);
+console.log('Telinha.plugin.js', Math.round(plugin.length / 1024) + ' KB');

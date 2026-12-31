@@ -40,7 +40,23 @@ npm run build
 
 ## Como funciona
 
-O vídeo vai direto de um navegador para o outro por WebRTC. O servidor público do [PeerJS](https://peerjs.com) só ajuda os computadores a se encontrarem e, se a rede bloquear a ligação direta, um servidor intermediário repassa os dados criptografados.
+O vídeo vai direto de um navegador para o outro por WebRTC. O servidor público do [PeerJS](https://peerjs.com) só ajuda os computadores a se encontrarem mas não repassa o vídeo. Se a rede bloquear a ligação direta, é preciso um servidor de repasse (TURN), e o Eclipse não vem com um.
+
+### Configurar o servidor de repasse
+
+1. Crie uma conta num serviço de TURN, como o [Metered](https://www.metered.ca/), e gere uma credencial.
+2. Acrescente os dados em `src/ice.json`, depois da linha do STUN:
+
+```json
+[
+  {"urls": "stun:stun.l.google.com:19302"},
+  {"urls": ["turn:ENDERECO:80", "turns:ENDERECO:443?transport=tcp"], "username": "USUARIO", "credential": "SENHA"}
+]
+```
+
+3. Rode `npm run build`. Os dois precisam usar a versão nova.
+
+A senha fica visível para quem abrir o site ou o plugin, e essa pessoa pode gastar a sua cota.
 
 - Quem tem o código da sala entra sem aprovação.
 - O computador de quem mostra envia uma cópia do vídeo para cada pessoa, então o upload limita o tamanho da turma.

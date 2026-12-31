@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id);
 // Dentro do plugin do Discord, a página roda num iframe e o plugin fornece captura, convite e janela.
 const HOST = (() => { try { return (frameElement && frameElement.telinhaHost) || null; } catch (e) { return null; } })();
 // A cópia é necessária: o PeerJS só aceita objetos criados nesta mesma janela.
-const PEER_OPTS = {...((HOST && HOST.peer) || window.TELINHA_PEER)};
+// Os servidores de src/ice.json substituem os padrões do PeerJS, cujos repasses saíram do ar.
+const PEER_OPTS = {config: {iceServers: /*ICE*/[]}, ...((HOST && HOST.peer) || window.TELINHA_PEER)};
 const PREFIX = 'telinha-br-'; // nome antigo, mantido para conversar com as versões anteriores
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letras, sem I, O, 0 e 1
 const QUALITY = {

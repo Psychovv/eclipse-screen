@@ -11,7 +11,8 @@ const html = read('src/index.html', 'utf8')
   .replace('/*FONTS*/', () => fonts)
   .replace('/*CSS*/', () => read('src/style.css', 'utf8'))
   .replace('/*PEERJS*/', () => peer)
-  .replace('/*APP*/', () => read('src/app.js', 'utf8'));
+  .replace('/*APP*/', () => read('src/app.js', 'utf8')
+    .replace('/*ICE*/[]', () => JSON.stringify(JSON.parse(read('src/ice.json', 'utf8')))));
 writeFileSync('index.html', html);
 console.log('index.html', Math.round(html.length / 1024) + ' KB');
 

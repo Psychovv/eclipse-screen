@@ -256,7 +256,7 @@ const $ = id => document.getElementById(id);
 const HOST = (() => { try { return (frameElement && frameElement.telinhaHost) || null; } catch (e) { return null; } })();
 // A cópia é necessária: o PeerJS só aceita objetos criados nesta mesma janela.
 // Os servidores de src/ice.json substituem os padrões do PeerJS, cujos repasses saíram do ar.
-const PEER_OPTS = {config: {iceServers: [{"urls":"stun:stun.l.google.com:19302"}]}, ...((HOST && HOST.peer) || window.TELINHA_PEER)};
+const PEER_OPTS = {config: {iceServers: [{"urls":"stun:stun.relay.metered.ca:80"},{"urls":"stun:stun.l.google.com:19302"},{"urls":["turn:global.relay.metered.ca:80","turn:global.relay.metered.ca:80?transport=tcp","turn:global.relay.metered.ca:443","turns:global.relay.metered.ca:443?transport=tcp"],"username":"0a3ebdc619873315be72bae7","credential":"TLusD+z9scsf/KD2"}]}, ...((HOST && HOST.peer) || window.TELINHA_PEER)};
 const PREFIX = 'telinha-br-'; // nome antigo, mantido para conversar com as versões anteriores
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letras, sem I, O, 0 e 1
 const QUALITY = {
